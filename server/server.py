@@ -7,7 +7,18 @@ from communication.protocol import send_message, read_message
 
 clients = set()
 clients_lock = threading.Lock()
+processed_ids = set()
+processed_lock = threading.Lock()
 drop_next_ack = "--drop-first-ack" in sys.argv
+
+
+def process(message):
+    with processed_lock:
+        if message["id"] in processed_ids:
+            print(f"Duplicate ignored: {message['id']}")
+            return
+        print(f"Processed {message['id']}: {message['text']}")
+        processed_ids.add(message["id"])
 
 
 def handle_client(connection, address):
@@ -22,7 +33,7 @@ def handle_client(connection, address):
                 if line is None:
                     break
                 message = decode(line)
-                print(f"Received {message['id']}: {message['text']}")
+                process(message)
                 if drop_next_ack:
                     drop_next_ack = False
                     print("Simulating a lost ACK")
