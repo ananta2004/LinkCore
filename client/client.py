@@ -1,5 +1,6 @@
 import socket
 
+from communication.message import make_message, encode, decode
 from communication.protocol import send_message, read_message
 
 
@@ -10,12 +11,17 @@ def main():
                 text = input("Message (or quit): ")
                 if text == "quit":
                     break
-                send_message(client, text)
-                reply = read_message(reader)
-                if reply is None:
+                message = make_message(text)
+                send_message(client, encode(message))
+                line = read_message(reader)
+                if line is None:
                     print("Server disconnected")
                     break
-                print(reply)
+                reply = decode(line)
+                if reply["type"] == "ack" and reply["id"] == message["id"]:
+                    print(f"Delivered: {message['id']}")
+                else:
+                    print("Unexpected reply")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 import socket
 import threading
 
+from communication.message import make_ack, encode, decode
 from communication.protocol import send_message, read_message
 
 clients = set()
@@ -14,11 +15,12 @@ def handle_client(connection, address):
     try:
         with connection, connection.makefile("rb") as reader:
             while True:
-                message = read_message(reader)
-                if message is None:
+                line = read_message(reader)
+                if line is None:
                     break
-                print(f"Received from {address}: {message}")
-                send_message(connection, f"Server got: {message}")
+                message = decode(line)
+                print(f"Received {message['id']}: {message['text']}")
+                send_message(connection, encode(make_ack(message["id"])))
     except ConnectionError:
         print(f"Connection lost: {address}")
     finally:
