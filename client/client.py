@@ -5,6 +5,9 @@ import time
 from communication.message import make_message, encode, decode
 from communication.protocol import send_message, read_message
 from database.outbox import create_table, add_message, set_status, get_messages
+from monitoring.logger import get_logger
+
+log = get_logger("client")
 
 
 def send_once(message):
@@ -23,14 +26,16 @@ def sender():
     while True:
         for message_id, text in get_messages("pending"):
             message = {"type": "message", "id": message_id, "text": text}
+            start = time.perf_counter()
             if not send_once(message):
                 if server_up:
-                    print("\nNo ACK from server. Will keep retrying.")
+                    log.warning("No ACK from server. Will keep retrying.")
                 server_up = False
                 break
+            latency_ms = (time.perf_counter() - start) * 1000
             server_up = True
             set_status(message_id, "delivered")
-            print(f"\nDelivered: {text}")
+            log.info(f"Delivered {message_id} in {latency_ms:.2f} ms")
         time.sleep(2)
 
 
