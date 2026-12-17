@@ -3,9 +3,14 @@ import threading
 
 from communication.protocol import send_message, read_message
 
+clients = set()
+clients_lock = threading.Lock()
+
 
 def handle_client(connection, address):
-    print(f"Connected: {address}")
+    with clients_lock:
+        clients.add(address)
+        print(f"Connected: {address} (online: {len(clients)})")
     try:
         with connection, connection.makefile("rb") as reader:
             while True:
@@ -16,7 +21,10 @@ def handle_client(connection, address):
                 send_message(connection, f"Server got: {message}")
     except ConnectionError:
         print(f"Connection lost: {address}")
-    print(f"Disconnected: {address}")
+    finally:
+        with clients_lock:
+            clients.remove(address)
+            print(f"Disconnected: {address} (online: {len(clients)})")
 
 
 def main():
@@ -29,12 +37,11 @@ def main():
         try:
             while True:
                 connection, address = server.accept()
-                thread = threading.Thread(
+                threading.Thread(
                     target=handle_client,
                     args=(connection, address),
                     daemon=True,
-                )
-                thread.start()
+                ).start()
         except KeyboardInterrupt:
             print("\nServer stopped")
 
