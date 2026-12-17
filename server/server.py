@@ -1,4 +1,5 @@
 import socket
+import sys
 import threading
 
 from communication.message import make_ack, encode, decode
@@ -6,9 +7,11 @@ from communication.protocol import send_message, read_message
 
 clients = set()
 clients_lock = threading.Lock()
+drop_next_ack = "--drop-first-ack" in sys.argv
 
 
 def handle_client(connection, address):
+    global drop_next_ack
     with clients_lock:
         clients.add(address)
         print(f"Connected: {address} (online: {len(clients)})")
@@ -20,6 +23,10 @@ def handle_client(connection, address):
                     break
                 message = decode(line)
                 print(f"Received {message['id']}: {message['text']}")
+                if drop_next_ack:
+                    drop_next_ack = False
+                    print("Simulating a lost ACK")
+                    continue
                 send_message(connection, encode(make_ack(message["id"])))
     except ConnectionError:
         print(f"Connection lost: {address}")
