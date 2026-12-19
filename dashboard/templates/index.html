@@ -11,11 +11,14 @@
             box-shadow: 0 1px 4px rgba(0,0,0,0.15); text-align: center; }
     .value { font-size: 2rem; font-weight: bold; }
     .label { color: #667; }
+    .up { color: #1a9a3c; }
+    .down { color: #d33; }
   </style>
 </head>
 <body>
   <h1>LinkCore Dashboard</h1>
   <div class="cards">
+    <div class="card"><div class="value" id="server">-</div><div class="label">Server</div></div>
     <div class="card"><div class="value" id="delivered">-</div><div class="label">Delivered</div></div>
     <div class="card"><div class="value" id="pending">-</div><div class="label">Pending</div></div>
     <div class="card"><div class="value" id="failed">-</div><div class="label">Failed</div></div>
@@ -23,7 +26,7 @@
   </div>
 
   <script>
-    async function refresh() {
+    async function refreshStats() {
       try {
         const response = await fetch("/api/stats");
         const data = await response.json();
@@ -36,9 +39,24 @@
         console.log("Could not reach the API", error);
       }
     }
-    refresh();
-    setInterval(refresh, 2000);
+
+    async function refreshServer() {
+      const box = document.getElementById("server");
+      try {
+        const response = await fetch("/api/server");
+        const data = await response.json();
+        box.textContent = data.up ? "Up" : "Down";
+        box.className = "value " + (data.up ? "up" : "down");
+      } catch (error) {
+        box.textContent = "?";
+        box.className = "value";
+      }
+    }
+
+    refreshStats();
+    refreshServer();
+    setInterval(refreshStats, 2000);
+    setInterval(refreshServer, 5000);
   </script>
 </body>
 </html>
-
