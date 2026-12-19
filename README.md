@@ -4,6 +4,27 @@ A Python framework for reliable client-server messaging over TCP, with persisten
 
 ## Features
 
+## Architecture
+
+```
+ Client process                          Server process
+┌──────────────────────┐   TCP :5000   ┌──────────────────────┐
+│ input loop           │               │ accept loop          │
+│   └─ add_message()   │               │   └─ thread/client   │
+│ sender thread        │ ── message ─▶ │ process()            │
+│   └─ every 2 s:      │               │   └─ save_if_new()   │
+│      send pending    │ ◀──── ACK ─── │ send ACK             │
+└─────────┬────────────┘               └──────────┬───────────┘
+          │                                       │
+   outbox.db (SQLite)                      inbox.db (SQLite)
+   pending → delivered                     id PRIMARY KEY
+          │
+          └──────────── read by ──────────┐
+                                          ▼
+                              Flask dashboard :8000
+                          /api/stats /api/server /api/messages
+```
+
 - Multi-client TCP server (one thread per connection, newline-framed messages)
 - Unique message IDs (UUID) and ACKs that quote the message ID
 - Client outbox in SQLite: messages survive restarts and are retried automatically
