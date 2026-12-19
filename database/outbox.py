@@ -34,3 +34,11 @@ def get_messages(status):
 
 def average_latency():
     return run("SELECT AVG(latency_ms) FROM messages")[0][0]
+
+
+
+def recent_messages(limit=10):
+    rows = run("SELECT id, text, status, latency_ms FROM messages "
+               "ORDER BY rowid DESC LIMIT ?", (limit,))
+    return [{"id": r[0], "text": r[1], "status": r[2], "latency_ms": r[3]}
+            for r in rows]

@@ -13,6 +13,13 @@
     .label { color: #667; }
     .up { color: #1a9a3c; }
     .down { color: #d33; }
+    table { background: white; border-collapse: collapse; margin-top: 1.5rem;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
+    th, td { padding: 0.5rem 1rem; text-align: left; }
+    th { background: #e8ecf0; }
+    .st-pending { color: #c80; }
+    .st-failed { color: #d33; }
+    .st-delivered { color: #1a9a3c; }
   </style>
 </head>
 <body>
@@ -24,6 +31,12 @@
     <div class="card"><div class="value" id="failed">-</div><div class="label">Failed</div></div>
     <div class="card"><div class="value" id="latency">-</div><div class="label">Avg latency (ms)</div></div>
   </div>
+
+  <h2>Recent messages</h2>
+  <table>
+    <thead><tr><th>Text</th><th>Status</th><th>Latency (ms)</th></tr></thead>
+    <tbody id="messages"></tbody>
+  </table>
 
   <script>
     async function refreshStats() {
@@ -53,10 +66,35 @@
       }
     }
 
+    async function refreshMessages() {
+      try {
+        const response = await fetch("/api/messages");
+        const rows = await response.json();
+        const body = document.getElementById("messages");
+        body.textContent = "";
+        for (const row of rows) {
+          const tr = document.createElement("tr");
+          const cells = [row.text, row.status,
+                         row.latency_ms === null ? "-" : row.latency_ms.toFixed(2)];
+          cells.forEach((value, index) => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            if (index === 1) td.className = "st-" + row.status;
+            tr.appendChild(td);
+          });
+          body.appendChild(tr);
+        }
+      } catch (error) {
+        console.log("Could not load messages", error);
+      }
+    }
+
     refreshStats();
     refreshServer();
     setInterval(refreshStats, 2000);
     setInterval(refreshServer, 5000);
+    refreshMessages();
+    setInterval(refreshMessages, 2000);
   </script>
 </body>
 </html>

@@ -2,7 +2,7 @@ import socket
 
 from flask import Flask, jsonify, render_template
 
-from database.outbox import create_table, average_latency
+from database.outbox import create_table, average_latency,recent_messages
 from monitoring.stats import message_counts
 
 app = Flask(__name__)
@@ -34,6 +34,9 @@ def stats():
 def server_status():
     return jsonify({"up": server_is_up()})
 
+@app.route("/api/messages")
+def messages():
+    return jsonify(recent_messages())
 
 if __name__ == "__main__":
     create_table()
