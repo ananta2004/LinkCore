@@ -1,4 +1,5 @@
 import socket
+import random
 import sys
 import threading
 
@@ -11,7 +12,7 @@ log = get_logger("server")
 clients = set()
 clients_lock = threading.Lock()
 drop_acks = "--drop-acks" in sys.argv
-
+ack_drop_rate = 0.0
 
 def process(message):
     if save_if_new(message["id"], message["text"]):
@@ -32,7 +33,7 @@ def handle_client(connection, address):
                     break
                 message = decode(line)
                 process(message)
-                if drop_acks:
+                if drop_acks or random.random() < ack_drop_rate:
                     log.warning("Simulating a lost ACK")
                     continue
                 send_message(connection, encode(make_ack(message["id"])))
