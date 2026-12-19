@@ -1,0 +1,20 @@
+from flask import Flask, jsonify
+
+from database.outbox import create_table, average_latency
+from monitoring.stats import message_counts
+
+app = Flask(__name__)
+
+
+@app.route("/api/stats")
+def stats():
+    latency = average_latency()
+    return jsonify({
+        "counts": message_counts(),
+        "average_latency_ms": round(latency, 2) if latency is not None else None,
+    })
+
+
+if __name__ == "__main__":
+    create_table()
+    app.run(host="127.0.0.1", port=8000)
