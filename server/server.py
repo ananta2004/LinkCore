@@ -44,24 +44,37 @@ def handle_client(connection, address):
             log.info(f"Disconnected: {address} (online: {len(clients)})")
 
 
+def make_listener(host="127.0.0.1", port=5000):
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    listener.bind((host, port))
+    listener.listen()
+    return listener
+
+
+def serve(listener):
+    while True:
+        try:
+            connection, address = listener.accept()
+        except OSError:
+            break
+        threading.Thread(
+            target=handle_client,
+            args=(connection, address),
+            daemon=True,
+        ).start()
+
+
 def main():
     create_table()
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:
-        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        server.bind(("127.0.0.1", 5000))
-        server.listen()
-        log.info("Server listening (Ctrl+C to stop)")
-
-        try:
-            while True:
-                connection, address = server.accept()
-                threading.Thread(
-                    target=handle_client,
-                    args=(connection, address),
-                    daemon=True,
-                ).start()
-        except KeyboardInterrupt:
-            log.info("Server stopped")
+    listener = make_listener()
+    log.info("Server listening (Ctrl+C to stop)")
+    try:
+        serve(listener)
+    except KeyboardInterrupt:
+        log.info("Server stopped")
+    finally:
+        listener.close()
 
 
 if __name__ == "__main__":
