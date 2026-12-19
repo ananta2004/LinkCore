@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>LinkCore Dashboard</title>
+  <style>
+    body { font-family: sans-serif; background: #f4f6f8; margin: 2rem; }
+    h1 { color: #223; }
+    .cards { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .card { background: white; padding: 1rem 2rem; border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.15); text-align: center; }
+    .value { font-size: 2rem; font-weight: bold; }
+    .label { color: #667; }
+  </style>
+</head>
+<body>
+  <h1>LinkCore Dashboard</h1>
+  <div class="cards">
+    <div class="card"><div class="value" id="delivered">-</div><div class="label">Delivered</div></div>
+    <div class="card"><div class="value" id="pending">-</div><div class="label">Pending</div></div>
+    <div class="card"><div class="value" id="failed">-</div><div class="label">Failed</div></div>
+    <div class="card"><div class="value" id="latency">-</div><div class="label">Avg latency (ms)</div></div>
+  </div>
+
+  <script>
+    async function refresh() {
+      try {
+        const response = await fetch("/api/stats");
+        const data = await response.json();
+        document.getElementById("delivered").textContent = data.counts.delivered;
+        document.getElementById("pending").textContent = data.counts.pending;
+        document.getElementById("failed").textContent = data.counts.failed;
+        document.getElementById("latency").textContent =
+          data.average_latency_ms === null ? "-" : data.average_latency_ms;
+      } catch (error) {
+        console.log("Could not reach the API", error);
+      }
+    }
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
+

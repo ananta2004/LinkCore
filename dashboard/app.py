@@ -1,10 +1,13 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 
 from database.outbox import create_table, average_latency
 from monitoring.stats import message_counts
 
 app = Flask(__name__)
 
+@app.route("/")
+def home():
+    return render_template("index.html")
 
 @app.route("/api/stats")
 def stats():
