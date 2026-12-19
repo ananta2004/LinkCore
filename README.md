@@ -2,8 +2,6 @@
 
 A Python framework for reliable client-server messaging over TCP, with persistent queuing, acknowledgements, retries, duplicate detection, a monitoring dashboard, tests and benchmarks.
 
-## Features
-
 ## Architecture
 
 ```
@@ -24,6 +22,8 @@ A Python framework for reliable client-server messaging over TCP, with persisten
                               Flask dashboard :8000
                           /api/stats /api/server /api/messages
 ```
+
+## Features
 
 - Multi-client TCP server (one thread per connection, newline-framed messages)
 - Unique message IDs (UUID) and ACKs that quote the message ID
