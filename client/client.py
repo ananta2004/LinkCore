@@ -34,7 +34,7 @@ def sender():
                 break
             latency_ms = (time.perf_counter() - start) * 1000
             server_up = True
-            set_status(message_id, "delivered")
+            set_status(message_id, "delivered", latency_ms)
             log.info(f"Delivered {message_id} in {latency_ms:.2f} ms")
         time.sleep(2)
 

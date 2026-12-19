@@ -13,15 +13,24 @@ def run(sql, values=()):
 def create_table():
     run("CREATE TABLE IF NOT EXISTS messages "
         "(id TEXT PRIMARY KEY, text TEXT, status TEXT)")
+    columns = [row[1] for row in run("PRAGMA table_info(messages)")]
+    if "latency_ms" not in columns:
+        run("ALTER TABLE messages ADD COLUMN latency_ms REAL")
 
 
 def add_message(message_id, text):
-    run("INSERT INTO messages VALUES (?, ?, 'pending')", (message_id, text))
+    run("INSERT INTO messages (id, text, status) VALUES (?, ?, 'pending')",
+        (message_id, text))
 
 
-def set_status(message_id, status):
-    run("UPDATE messages SET status = ? WHERE id = ?", (status, message_id))
+def set_status(message_id, status, latency_ms=None):
+    run("UPDATE messages SET status = ?, latency_ms = ? WHERE id = ?",
+        (status, latency_ms, message_id))
 
 
 def get_messages(status):
     return run("SELECT id, text FROM messages WHERE status = ?", (status,))
+
+
+def average_latency():
+    return run("SELECT AVG(latency_ms) FROM messages")[0][0]
